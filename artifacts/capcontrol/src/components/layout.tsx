@@ -1,0 +1,205 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
+import { 
+  Menu, 
+  Search, 
+  LayoutDashboard, 
+  Laptop, 
+  Smartphone, 
+  Tablet, 
+  CreditCard, 
+  Users, 
+  UserCircle, 
+  Briefcase,
+  LogOut
+} from "lucide-react";
+import { useGlobalSearch } from "@workspace/api-client-react";
+import { useDebounce } from "@/hooks/use-debounce";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, isAdmin, logout } = useAuth();
+  const [location] = useLocation();
+
+  const navItems = [
+    { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/notebooks", label: "Notebooks", icon: Laptop },
+    { href: "/smartphones", label: "Smartphones", icon: Smartphone },
+    { href: "/tablets", label: "Tablets", icon: Tablet },
+    { href: "/linhas", label: "Linhas", icon: CreditCard },
+    { href: "/colaboradores", label: "Colaboradores", icon: Users },
+    { href: "/executivos", label: "Área Executiva", icon: Briefcase },
+  ];
+
+  if (isAdmin) {
+    navItems.push({ href: "/usuarios", label: "Usuários", icon: UserCircle });
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <aside 
+        className={`${
+          sidebarOpen ? "w-64" : "w-0 md:w-20"
+        } transition-all duration-300 border-r bg-card flex flex-col overflow-hidden whitespace-nowrap`}
+      >
+        <div className="h-16 flex items-center px-4 border-b">
+          <div className="flex items-center gap-3 w-full">
+            <button 
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 hover:bg-accent rounded-md flex-shrink-0 hidden md:block"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className={`font-bold text-lg tracking-tight text-primary transition-opacity ${!sidebarOpen ? "md:opacity-0" : "opacity-100"}`}>
+              CAPCONTROL
+            </span>
+          </div>
+        </div>
+        <nav className="flex-1 py-4 flex flex-col gap-1 px-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = location === item.href;
+            return (
+              <Link key={item.href} href={item.href}>
+                <div 
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-md cursor-pointer transition-colors ${
+                    isActive 
+                      ? "bg-primary text-primary-foreground" 
+                      : "hover:bg-accent text-muted-foreground hover:text-foreground"
+                  }`}
+                  title={!sidebarOpen ? item.label : undefined}
+                >
+                  <Icon className="h-5 w-5 flex-shrink-0" />
+                  <span className={`transition-opacity ${!sidebarOpen ? "md:opacity-0" : "opacity-100"}`}>
+                    {item.label}
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8">
+          <div className="flex items-center gap-4 flex-1">
+            <button 
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 hover:bg-accent rounded-md md:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <GlobalSearch />
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback className="bg-primary/10 text-primary">
+                  {user?.name.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="hidden sm:block text-sm">
+                <p className="font-medium leading-none">{user?.name}</p>
+                <p className="text-xs text-muted-foreground">{user?.role}</p>
+              </div>
+            </div>
+            <button 
+              onClick={logout}
+              className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"
+              title="Sair"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 overflow-auto p-4 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function GlobalSearch() {
+  const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 300);
+  const [open, setOpen] = useState(false);
+  const [, setLocation] = useLocation();
+
+  const { data: searchResults, isLoading } = useGlobalSearch(
+    { q: debouncedQuery },
+    { query: { enabled: debouncedQuery.length > 1 } }
+  );
+
+  const navigateToResult = (type: string, id: number) => {
+    setOpen(false);
+    setQuery("");
+    
+    // In a real app we'd navigate to detail pages or highlight in list
+    // For now we navigate to list pages
+    switch (type) {
+      case "notebook": setLocation("/notebooks"); break;
+      case "smartphone": setLocation("/smartphones"); break;
+      case "tablet": setLocation("/tablets"); break;
+      case "line": setLocation("/linhas"); break;
+      case "holder": setLocation("/colaboradores"); break;
+      case "user": setLocation("/usuarios"); break;
+      default: break;
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <div className="relative w-full max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Pesquisar equipamentos, pessoas..." 
+            className="pl-9 bg-accent/50 border-transparent focus-visible:bg-background"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (e.target.value.length > 1) setOpen(true);
+              else setOpen(false);
+            }}
+          />
+        </div>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+        <ScrollArea className="max-h-80">
+          {isLoading && <div className="p-4 text-sm text-center text-muted-foreground">Buscando...</div>}
+          {!isLoading && searchResults && searchResults.results.length === 0 && (
+            <div className="p-4 text-sm text-center text-muted-foreground">Nenhum resultado encontrado.</div>
+          )}
+          {!isLoading && searchResults && searchResults.results.length > 0 && (
+            <div className="py-2">
+              {searchResults.results.map((result, i) => (
+                <div 
+                  key={`${result.type}-${result.id}-${i}`}
+                  className="px-4 py-2 hover:bg-accent cursor-pointer flex flex-col"
+                  onClick={() => navigateToResult(result.type, result.id)}
+                >
+                  <span className="text-sm font-medium">{result.label}</span>
+                  <div className="flex justify-between items-center text-xs text-muted-foreground">
+                    <span>{result.sublabel}</span>
+                    <span className="uppercase text-[10px] bg-secondary px-1.5 rounded">{result.type}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </ScrollArea>
+      </PopoverContent>
+    </Popover>
+  );
+}
