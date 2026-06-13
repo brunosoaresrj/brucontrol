@@ -43,7 +43,7 @@ export default function Login() {
       {/* System title above the card */}
       <div className="mb-6 text-center">
         <h1 className="text-3xl font-extrabold tracking-tight text-[#2d3a4a] drop-shadow">
-          Brumanange.TI
+          BRUMANANGE.TI
         </h1>
         <p className="text-sm text-[#4a5a6a] mt-1">Sistema de Gestão de Ativos de TI</p>
       </div>
