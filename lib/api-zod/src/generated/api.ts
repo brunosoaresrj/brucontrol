@@ -53,6 +53,27 @@ export const GetMeResponse = zod.object({
 
 
 /**
+ * @summary Generate a session token for another user (admin only)
+ */
+export const ImpersonateUserParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ImpersonateUserResponse = zod.object({
+  "token": zod.string(),
+  "user": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['admin', 'padrao', 'colaborador', 'suporte']),
+  "holderId": zod.number().nullish(),
+  "passwordChangeRequired": zod.boolean().optional(),
+  "createdAt": zod.string().optional()
+})
+})
+
+
+/**
  * @summary Request password reset
  */
 export const ForgotPasswordBody = zod.object({

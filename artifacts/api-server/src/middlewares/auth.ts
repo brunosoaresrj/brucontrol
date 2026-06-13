@@ -9,6 +9,7 @@ export interface JwtPayload {
   role: "admin" | "padrao" | "colaborador" | "suporte";
   holderId?: number | null;
   passwordChangeRequired?: boolean;
+  impersonatedBy?: number;
 }
 
 declare global {

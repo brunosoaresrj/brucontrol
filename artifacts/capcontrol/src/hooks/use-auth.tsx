@@ -10,8 +10,11 @@ interface AuthContextType {
   isAdmin: boolean;
   isSupport: boolean;
   isColaborador: boolean;
+  isImpersonating: boolean;
   login: (token: string, user: User) => void;
   logout: () => void;
+  startImpersonation: (token: string, user: User) => void;
+  stopImpersonation: () => void;
   isLoading: boolean;
 }
 
@@ -19,6 +22,9 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("capcontrol_token"));
+  const [isImpersonating, setIsImpersonating] = useState<boolean>(
+    () => !!localStorage.getItem("capcontrol_admin_token")
+  );
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
@@ -45,9 +51,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     localStorage.removeItem("capcontrol_token");
+    localStorage.removeItem("capcontrol_admin_token");
     setToken(null);
+    setIsImpersonating(false);
     queryClient.clear();
     setLocation("/login");
+  };
+
+  const startImpersonation = (newToken: string, newUser: User) => {
+    const adminToken = localStorage.getItem("capcontrol_token");
+    if (adminToken) {
+      localStorage.setItem("capcontrol_admin_token", adminToken);
+    }
+    localStorage.setItem("capcontrol_token", newToken);
+    setToken(newToken);
+    setIsImpersonating(true);
+    queryClient.setQueryData(getGetMeQueryKey(), newUser);
+    setLocation("/");
+  };
+
+  const stopImpersonation = () => {
+    const adminToken = localStorage.getItem("capcontrol_admin_token");
+    if (adminToken) {
+      localStorage.setItem("capcontrol_token", adminToken);
+      localStorage.removeItem("capcontrol_admin_token");
+      setToken(adminToken);
+      setIsImpersonating(false);
+      queryClient.removeQueries({ queryKey: getGetMeQueryKey() });
+      setLocation("/usuarios");
+    }
   };
 
   return (
@@ -58,8 +90,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin: user?.role === "admin",
         isSupport: user?.role === "suporte",
         isColaborador: user?.role === "colaborador",
+        isImpersonating,
         login,
         logout,
+        startImpersonation,
+        stopImpersonation,
         isLoading: !!token && isLoading,
       }}
     >

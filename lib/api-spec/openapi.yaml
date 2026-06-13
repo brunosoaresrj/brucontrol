@@ -82,6 +82,29 @@ paths:
         "401":
           description: Unauthorized
 
+  /auth/impersonate/{id}:
+    post:
+      operationId: impersonateUser
+      tags: [auth]
+      summary: Generate a session token for another user (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Impersonation token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: User not found
+
   /auth/forgot-password:
     post:
       operationId: forgotPassword

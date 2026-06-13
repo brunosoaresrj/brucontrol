@@ -4,7 +4,7 @@ import crypto from "crypto";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { LoginBody, ForgotPasswordBody, ChangePasswordBody } from "@workspace/api-zod";
-import { generateToken, requireAuth } from "../middlewares/auth";
+import { generateToken, requireAuth, requireAdmin } from "../middlewares/auth";
 import { sendPasswordResetEmail } from "../services/email";
 
 const router: IRouter = Router();
@@ -60,6 +60,31 @@ router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
     return;
   }
   res.json(formatUser(user));
+});
+
+router.post("/auth/impersonate/:id", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+  const targetId = parseInt(String(req.params.id), 10);
+  if (isNaN(targetId)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const [target] = await db.select().from(usersTable).where(eq(usersTable.id, targetId));
+  if (!target) {
+    res.status(404).json({ error: "Usuário não encontrado" });
+    return;
+  }
+
+  const token = generateToken({
+    userId: target.id,
+    email: target.email,
+    role: target.role as "admin" | "padrao" | "colaborador" | "suporte",
+    holderId: target.holderId ?? null,
+    passwordChangeRequired: target.passwordChangeRequired ?? false,
+    impersonatedBy: req.user!.userId,
+  });
+
+  res.json({ token, user: formatUser(target) });
 });
 
 router.post("/auth/forgot-password", async (req, res): Promise<void> => {

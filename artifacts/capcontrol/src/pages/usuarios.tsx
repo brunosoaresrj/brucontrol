@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { 
   useListUsers, getListUsersQueryKey,
-  useCreateUser, useUpdateUser, useDeleteUser
+  useCreateUser, useUpdateUser, useDeleteUser,
+  useImpersonateUser,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -13,8 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Edit, Trash, Plus } from "lucide-react";
+import { Edit, Trash, Plus, UserCheck } from "lucide-react";
 import { UserRole, UserInputRole, User } from "@workspace/api-client-react";
+import { useAuth } from "@/hooks/use-auth";
 
 const userSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -27,8 +29,19 @@ type FormValues = z.infer<typeof userSchema>;
 
 export default function Usuarios() {
   const queryClient = useQueryClient();
+  const { user: currentUser, startImpersonation } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+
+  const impersonateMut = useImpersonateUser();
+
+  const handleImpersonate = (target: User) => {
+    impersonateMut.mutate({ id: target.id }, {
+      onSuccess: (data) => {
+        startImpersonation(data.token, data.user);
+      }
+    });
+  };
 
   const { data: users, isLoading } = useListUsers({
     query: { queryKey: getListUsersQueryKey() }
@@ -166,7 +179,7 @@ export default function Usuarios() {
               <TableHead>Nome</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Perfil</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead className="text-right">Acoes</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -179,6 +192,17 @@ export default function Usuarios() {
                 <TableCell>{user.role === 'admin' ? 'Administrador' : 'Padrão'}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
+                    {user.id !== currentUser?.id && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Acessar como este usuario"
+                        disabled={impersonateMut.isPending}
+                        onClick={() => handleImpersonate(user)}
+                      >
+                        <UserCheck className="h-4 w-4 text-blue-600" />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" onClick={() => handleOpenModal(user)}><Edit className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(user.id)}><Trash className="h-4 w-4" /></Button>
                   </div>

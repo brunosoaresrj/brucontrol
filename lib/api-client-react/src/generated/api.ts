@@ -294,6 +294,76 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Err
 
 
 
+export const getImpersonateUserUrl = (id: number,) => {
+
+
+
+
+  return `/api/auth/impersonate/${id}`
+}
+
+/**
+ * @summary Generate a session token for another user (admin only)
+ */
+export const impersonateUser = async (id: number, options?: RequestInit): Promise<AuthResponse> => {
+
+  return customFetch<AuthResponse>(getImpersonateUserUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getImpersonateUserMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof impersonateUser>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof impersonateUser>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['impersonateUser'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof impersonateUser>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  impersonateUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImpersonateUserMutationResult = NonNullable<Awaited<ReturnType<typeof impersonateUser>>>
+
+    export type ImpersonateUserMutationError = ErrorType<void>
+
+    /**
+ * @summary Generate a session token for another user (admin only)
+ */
+export const useImpersonateUser = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof impersonateUser>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof impersonateUser>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getImpersonateUserMutationOptions(options));
+    }
+
 export const getForgotPasswordUrl = () => {
 
 
