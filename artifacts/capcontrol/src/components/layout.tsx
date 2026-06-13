@@ -14,8 +14,10 @@ import {
   Briefcase,
   LogOut,
   X,
+  Ticket,
+  Home,
 } from "lucide-react";
-import { useGlobalSearch } from "@workspace/api-client-react";
+import { useGlobalSearch, getGlobalSearchQueryKey } from "@workspace/api-client-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -28,21 +30,29 @@ const PAGE_BG = "#c8cdd2";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, isSupport, isColaborador, logout } = useAuth();
   const [location] = useLocation();
 
-  const navItems = [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/notebooks", label: "Notebooks", icon: Laptop },
-    { href: "/smartphones", label: "Smartphones", icon: Smartphone },
-    { href: "/tablets", label: "Tablets", icon: Tablet },
-    { href: "/linhas", label: "Linhas", icon: CreditCard },
-    { href: "/colaboradores", label: "Colaboradores", icon: Users },
-    { href: "/executivos", label: "Área Executiva", icon: Briefcase },
-  ];
+  const navItems: { href: string; label: string; icon: React.ElementType }[] = [];
+
+  if (isColaborador && !isAdmin) {
+    navItems.push({ href: "/portal", label: "Meus Equipamentos", icon: Home });
+  } else {
+    navItems.push({ href: "/", label: "Dashboard", icon: LayoutDashboard });
+    navItems.push({ href: "/notebooks", label: "Notebooks", icon: Laptop });
+    navItems.push({ href: "/smartphones", label: "Smartphones", icon: Smartphone });
+    navItems.push({ href: "/tablets", label: "Tablets", icon: Tablet });
+    navItems.push({ href: "/linhas", label: "Linhas", icon: CreditCard });
+    navItems.push({ href: "/colaboradores", label: "Colaboradores", icon: Users });
+    navItems.push({ href: "/executivos", label: "Area Executiva", icon: Briefcase });
+  }
+
+  if (isAdmin || isSupport) {
+    navItems.push({ href: "/tickets", label: "Chamados", icon: Ticket });
+  }
 
   if (isAdmin) {
-    navItems.push({ href: "/usuarios", label: "Usuários", icon: UserCircle });
+    navItems.push({ href: "/usuarios", label: "Usuarios", icon: UserCircle });
   }
 
   const NavItems = ({ onSelect }: { onSelect?: () => void }) => (
@@ -78,7 +88,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-row" style={{ background: PAGE_BG }}>
 
-      {/* ── MOBILE overlay sidebar ─────────────────────────────── */}
+      {/* MOBILE overlay sidebar */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 md:hidden"
@@ -105,7 +115,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <NavItems onSelect={() => setSidebarOpen(false)} />
       </aside>
 
-      {/* ── DESKTOP static sidebar ─────────────────────────────── */}
+      {/* DESKTOP static sidebar */}
       <aside
         className="hidden md:flex flex-col transition-all duration-300 overflow-hidden whitespace-nowrap"
         style={{
@@ -163,7 +173,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      {/* ── Main Content ───────────────────────────────────────── */}
+      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Header */}
         <header
@@ -181,7 +191,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <GlobalSearch />
+            {!isColaborador && <GlobalSearch />}
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -223,7 +233,7 @@ function GlobalSearch() {
 
   const { data: searchResults, isLoading } = useGlobalSearch(
     { q: debouncedQuery },
-    { query: { enabled: debouncedQuery.length > 1 } }
+    { query: { enabled: debouncedQuery.length > 1, queryKey: getGlobalSearchQueryKey({ q: debouncedQuery }) } }
   );
 
   const navigateToResult = (type: string, _id: number) => {

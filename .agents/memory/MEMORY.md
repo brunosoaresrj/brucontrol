@@ -1,0 +1,2 @@
+- [Orval Zod naming clash](orval-zod-naming-clash.md) — schema names in components/schemas must not match auto-generated operation response names (e.g. ForgotPasswordResponse clashes with forgotPassword operationId).
+- [api-zod index export type](api-zod-index-export.md) — use `export type *` for `./generated/types` to avoid value/type clashes when re-exporting alongside Zod schema consts.

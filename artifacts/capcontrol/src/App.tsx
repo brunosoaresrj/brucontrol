@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { Layout } from "@/components/layout";
+import { ForceChangePassword } from "@/components/force-change-password";
 
 import Login from "@/pages/login";
 import Dashboard from "@/pages/dashboard";
@@ -14,12 +15,24 @@ import Linhas from "@/pages/linhas";
 import Colaboradores from "@/pages/colaboradores";
 import Executivos from "@/pages/executivos";
 import Usuarios from "@/pages/usuarios";
+import Tickets from "@/pages/tickets";
+import Portal from "@/pages/portal";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
-  const { token, user, isAdmin, isLoading } = useAuth();
+function ProtectedRoute({
+  component: Component,
+  adminOnly = false,
+  supportOrAdmin = false,
+  colaboradorOnly = false,
+}: {
+  component: React.ComponentType;
+  adminOnly?: boolean;
+  supportOrAdmin?: boolean;
+  colaboradorOnly?: boolean;
+}) {
+  const { token, user, isAdmin, isSupport, isColaborador, isLoading } = useAuth();
 
   if (isLoading) {
     return <div className="flex h-screen w-full items-center justify-center">Carregando...</div>;
@@ -29,12 +42,15 @@ function ProtectedRoute({ component: Component, adminOnly = false }: { component
     return <Redirect to="/login" />;
   }
 
-  if (adminOnly && !isAdmin) {
-    return <Redirect to="/" />;
-  }
+  if (adminOnly && !isAdmin) return <Redirect to="/" />;
+  if (supportOrAdmin && !isAdmin && !isSupport) return <Redirect to="/" />;
+  if (colaboradorOnly && !isColaborador && !isAdmin) return <Redirect to="/" />;
+
+  const needsPasswordChange = user.passwordChangeRequired === true;
 
   return (
     <Layout>
+      {needsPasswordChange && <ForceChangePassword />}
       <Component />
     </Layout>
   );
@@ -67,6 +83,12 @@ function Router() {
       </Route>
       <Route path="/usuarios">
         {() => <ProtectedRoute component={Usuarios} adminOnly />}
+      </Route>
+      <Route path="/tickets">
+        {() => <ProtectedRoute component={Tickets} supportOrAdmin />}
+      </Route>
+      <Route path="/portal">
+        {() => <ProtectedRoute component={Portal} colaboradorOnly />}
       </Route>
       <Route component={NotFound} />
     </Switch>

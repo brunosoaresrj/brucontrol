@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.1.0
-  description: CAPCONTROL API
+  description: BRUCONTROL API
 servers:
   - url: /api
     description: Base API path
@@ -27,6 +27,10 @@ tags:
     description: Global search
   - name: executive
     description: Executive area
+  - name: tickets
+    description: Support tickets
+  - name: portal
+    description: Collaborator portal
 
 paths:
   /healthz:
@@ -75,6 +79,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      summary: Request password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordInput"
+      responses:
+        "200":
+          description: Reset initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasswordResetResult"
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password (requires auth)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Validation error
         "401":
           description: Unauthorized
 
@@ -577,6 +623,142 @@ paths:
                 items:
                   $ref: "#/components/schemas/ExecutiveRecord"
 
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [tickets]
+      summary: List all tickets (admin/suporte)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [aberto, em_andamento, resolvido, fechado]
+      responses:
+        "200":
+          description: List of tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+    post:
+      operationId: createTicket
+      tags: [tickets]
+      summary: Create a new support ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      tags: [tickets]
+      summary: Get ticket by ID with messages and photos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ticket detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTicketStatus
+      tags: [tickets]
+      summary: Update ticket status (admin/suporte)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketStatusUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+
+  /tickets/{id}/messages:
+    post:
+      operationId: addTicketMessage
+      tags: [tickets]
+      summary: Add a message to a ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketMessageInput"
+      responses:
+        "201":
+          description: Message added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketMessage"
+
+  /portal/my-equipment:
+    get:
+      operationId: getMyEquipment
+      tags: [portal]
+      summary: Get all equipment assigned to the logged-in collaborator
+      responses:
+        "200":
+          description: Collaborator equipment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalEquipment"
+
+  /portal/my-tickets:
+    get:
+      operationId: getMyTickets
+      tags: [portal]
+      summary: Get all tickets opened by the logged-in collaborator
+      responses:
+        "200":
+          description: Collaborator tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TicketDetail"
+
 components:
   schemas:
     HealthStatus:
@@ -586,6 +768,14 @@ components:
           type: string
       required:
         - status
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
 
     LoginInput:
       type: object
@@ -605,6 +795,31 @@ components:
         user:
           $ref: "#/components/schemas/User"
 
+    ForgotPasswordInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+
+    PasswordResetResult:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        tempPassword:
+          type: string
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+
     User:
       type: object
       required: [id, name, email, role]
@@ -617,7 +832,11 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, padrao]
+          enum: [admin, padrao, colaborador, suporte]
+        holderId:
+          type: ["integer", "null"]
+        passwordChangeRequired:
+          type: boolean
         createdAt:
           type: string
 
@@ -633,7 +852,9 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, padrao]
+          enum: [admin, padrao, colaborador, suporte]
+        holderId:
+          type: ["integer", "null"]
 
     UserUpdate:
       type: object
@@ -646,7 +867,9 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, padrao]
+          enum: [admin, padrao, colaborador, suporte]
+        holderId:
+          type: ["integer", "null"]
 
     Holder:
       type: object
@@ -659,6 +882,14 @@ components:
         category:
           type: string
           enum: [Executivo, Diretor, Padrao]
+        cargo:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        area:
+          type: ["string", "null"]
+        celular:
+          type: ["string", "null"]
         createdAt:
           type: string
 
@@ -671,6 +902,14 @@ components:
         category:
           type: string
           enum: [Executivo, Diretor, Padrao]
+        cargo:
+          type: string
+        email:
+          type: string
+        area:
+          type: string
+        celular:
+          type: string
 
     HolderUpdate:
       type: object
@@ -680,6 +919,14 @@ components:
         category:
           type: string
           enum: [Executivo, Diretor, Padrao]
+        cargo:
+          type: string
+        email:
+          type: string
+        area:
+          type: string
+        celular:
+          type: string
 
     Notebook:
       type: object
@@ -957,6 +1204,153 @@ components:
     ExecutiveRecord:
       type: object
       required: [holder]
+      properties:
+        holder:
+          type: object
+          required: [id, name, category]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            category:
+              type: string
+        notebooks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notebook"
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Device"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/Line"
+
+    Ticket:
+      type: object
+      required: [id, holderId, title, description, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        holderId:
+          type: integer
+        holderName:
+          type: ["string", "null"]
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [aberto, em_andamento, resolvido, fechado]
+        equipmentType:
+          type: ["string", "null"]
+        equipmentId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    TicketInput:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        equipmentType:
+          type: string
+        equipmentId:
+          type: integer
+
+    TicketStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [aberto, em_andamento, resolvido, fechado]
+
+    TicketPhoto:
+      type: object
+      required: [id, ticketId, filePath, originalName, createdAt]
+      properties:
+        id:
+          type: integer
+        ticketId:
+          type: integer
+        filePath:
+          type: string
+        originalName:
+          type: string
+        createdAt:
+          type: string
+
+    TicketMessage:
+      type: object
+      required: [id, ticketId, fromSupport, senderName, message, createdAt]
+      properties:
+        id:
+          type: integer
+        ticketId:
+          type: integer
+        fromSupport:
+          type: boolean
+        senderName:
+          type: string
+        message:
+          type: string
+        createdAt:
+          type: string
+
+    TicketMessageInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    TicketDetail:
+      type: object
+      required: [id, holderId, title, description, status, createdAt, updatedAt, messages, photos]
+      properties:
+        id:
+          type: integer
+        holderId:
+          type: integer
+        holderName:
+          type: ["string", "null"]
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [aberto, em_andamento, resolvido, fechado]
+        equipmentType:
+          type: ["string", "null"]
+        equipmentId:
+          type: ["integer", "null"]
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketMessage"
+        photos:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketPhoto"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    PortalEquipment:
+      type: object
+      required: [holder, notebooks, devices, lines]
       properties:
         holder:
           $ref: "#/components/schemas/Holder"

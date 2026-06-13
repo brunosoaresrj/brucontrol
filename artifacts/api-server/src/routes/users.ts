@@ -19,6 +19,8 @@ function formatUser(user: typeof usersTable.$inferSelect) {
     name: user.name,
     email: user.email,
     role: user.role,
+    holderId: user.holderId ?? null,
+    passwordChangeRequired: user.passwordChangeRequired ?? false,
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -36,9 +38,10 @@ router.post("/users", requireAuth, requireAdmin, async (req, res): Promise<void>
   }
 
   const { name, email, password, role } = parsed.data;
+  const holderId = (parsed.data as any).holderId ?? null;
   const passwordHash = await bcrypt.hash(password, 10);
 
-  const [user] = await db.insert(usersTable).values({ name, email, passwordHash, role }).returning();
+  const [user] = await db.insert(usersTable).values({ name, email, passwordHash, role, holderId }).returning();
   res.status(201).json(formatUser(user));
 });
 
@@ -74,6 +77,8 @@ router.patch("/users/:id", requireAuth, requireAdmin, async (req, res): Promise<
   if (parsed.data.name != null) updates.name = parsed.data.name;
   if (parsed.data.email != null) updates.email = parsed.data.email;
   if (parsed.data.role != null) updates.role = parsed.data.role;
+  const holderId = (parsed.data as any).holderId;
+  if (holderId !== undefined) updates.holderId = holderId;
   if (parsed.data.password) {
     updates.passwordHash = await bcrypt.hash(parsed.data.password, 10);
   }

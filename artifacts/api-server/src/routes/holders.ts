@@ -17,6 +17,10 @@ function formatHolder(h: typeof holdersTable.$inferSelect) {
     id: h.id,
     name: h.name,
     category: h.category,
+    cargo: h.cargo ?? null,
+    email: h.email ?? null,
+    area: h.area ?? null,
+    celular: h.celular ?? null,
     createdAt: h.createdAt.toISOString(),
   };
 }

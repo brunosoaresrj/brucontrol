@@ -8,6 +8,8 @@ interface AuthContextType {
   token: string | null;
   user: User | null;
   isAdmin: boolean;
+  isSupport: boolean;
+  isColaborador: boolean;
   login: (token: string, user: User) => void;
   logout: () => void;
   isLoading: boolean;
@@ -34,10 +36,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [error]);
 
-  const login = (newToken: string, user: User) => {
+  const login = (newToken: string, newUser: User) => {
     localStorage.setItem("capcontrol_token", newToken);
     setToken(newToken);
-    queryClient.setQueryData(getGetMeQueryKey(), user);
+    queryClient.setQueryData(getGetMeQueryKey(), newUser);
     setLocation("/");
   };
 
@@ -54,6 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         user: user || null,
         isAdmin: user?.role === "admin",
+        isSupport: user?.role === "suporte",
+        isColaborador: user?.role === "colaborador",
         login,
         logout,
         isLoading: !!token && isLoading,

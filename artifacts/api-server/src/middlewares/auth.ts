@@ -6,7 +6,9 @@ const JWT_SECRET = process.env.JWT_SECRET ?? "capcontrol-secret-key-2024";
 export interface JwtPayload {
   userId: number;
   email: string;
-  role: "admin" | "padrao";
+  role: "admin" | "padrao" | "colaborador" | "suporte";
+  holderId?: number | null;
+  passwordChangeRequired?: boolean;
 }
 
 declare global {
@@ -45,6 +47,14 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   if (!req.user || req.user.role !== "admin") {
     res.status(403).json({ error: "Acesso restrito a administradores" });
+    return;
+  }
+  next();
+}
+
+export function requireAdminOrSupport(req: Request, res: Response, next: NextFunction): void {
+  if (!req.user || (req.user.role !== "admin" && req.user.role !== "suporte")) {
+    res.status(403).json({ error: "Acesso restrito a administradores e suporte" });
     return;
   }
   next();

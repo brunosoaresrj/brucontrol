@@ -9,6 +9,8 @@ import linesRouter from "./lines";
 import dashboardRouter from "./dashboard";
 import searchRouter from "./search";
 import executiveRouter from "./executive";
+import ticketsRouter from "./tickets";
+import portalRouter from "./portal";
 
 const router: IRouter = Router();
 
@@ -22,5 +24,7 @@ router.use(linesRouter);
 router.use(dashboardRouter);
 router.use(searchRouter);
 router.use(executiveRouter);
+router.use(ticketsRouter);
+router.use(portalRouter);
 
 export default router;
