@@ -51,7 +51,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight text-primary">CAPCONTROL</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight text-primary">Brumanange.TI</h1>
           <p className="mt-2 text-muted-foreground">Sistema de Gestão de Ativos de TI</p>
         </div>
 

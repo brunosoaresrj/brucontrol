@@ -57,7 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             <span className={`font-bold text-lg tracking-tight text-primary transition-opacity ${!sidebarOpen ? "md:opacity-0" : "opacity-100"}`}>
-              CAPCONTROL
+              Brumanange.TI
             </span>
           </div>
         </div>
