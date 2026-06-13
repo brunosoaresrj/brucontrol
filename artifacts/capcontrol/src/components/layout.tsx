@@ -12,7 +12,8 @@ import {
   Users, 
   UserCircle, 
   Briefcase,
-  LogOut
+  LogOut,
+  X
 } from "lucide-react";
 import { useGlobalSearch } from "@workspace/api-client-react";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -40,23 +41,75 @@ export function Layout({ children }: { children: React.ReactNode }) {
     navItems.push({ href: "/usuarios", label: "Usuários", icon: UserCircle });
   }
 
+  const NavContent = () => (
+    <nav className="flex-1 py-4 flex flex-col gap-1 px-2">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = location === item.href;
+        return (
+          <Link key={item.href} href={item.href}>
+            <div
+              onClick={() => setSidebarOpen(false)}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-md cursor-pointer transition-colors ${
+                isActive
+                  ? "bg-primary text-primary-foreground"
+                  : "hover:bg-accent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-5 w-5 flex-shrink-0" />
+              <span>{item.label}</span>
+            </div>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside 
-        className={`${
-          sidebarOpen ? "w-64" : "w-0 md:w-20"
-        } transition-all duration-300 border-r bg-card flex flex-col overflow-hidden whitespace-nowrap`}
+    <div className="min-h-screen bg-background flex flex-row">
+
+      {/* ── MOBILE overlay sidebar ─────────────────────────────── */}
+      {/* Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Mobile drawer */}
+      <aside
+        className={`fixed top-0 left-0 h-full z-50 w-64 bg-card border-r flex flex-col transition-transform duration-300 md:hidden ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="h-16 flex items-center justify-between px-4 border-b">
+          <span className="font-bold text-lg tracking-tight text-primary">BRUCONTROL</span>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="p-2 hover:bg-accent rounded-md"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <NavContent />
+      </aside>
+
+      {/* ── DESKTOP static sidebar ─────────────────────────────── */}
+      <aside
+        className={`hidden md:flex flex-col border-r bg-card transition-all duration-300 overflow-hidden whitespace-nowrap ${
+          sidebarOpen ? "w-64" : "w-20"
+        }`}
       >
         <div className="h-16 flex items-center px-4 border-b">
           <div className="flex items-center gap-3 w-full">
-            <button 
+            <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 hover:bg-accent rounded-md flex-shrink-0 hidden md:block"
+              className="p-2 hover:bg-accent rounded-md flex-shrink-0"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className={`font-bold text-lg tracking-tight text-primary transition-opacity ${!sidebarOpen ? "md:opacity-0" : "opacity-100"}`}>
+            <span className={`font-bold text-lg tracking-tight text-primary transition-opacity duration-200 ${sidebarOpen ? "opacity-100" : "opacity-0 w-0"}`}>
               BRUCONTROL
             </span>
           </div>
@@ -67,16 +120,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
             const isActive = location === item.href;
             return (
               <Link key={item.href} href={item.href}>
-                <div 
+                <div
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-md cursor-pointer transition-colors ${
-                    isActive 
-                      ? "bg-primary text-primary-foreground" 
+                    isActive
+                      ? "bg-primary text-primary-foreground"
                       : "hover:bg-accent text-muted-foreground hover:text-foreground"
                   }`}
                   title={!sidebarOpen ? item.label : undefined}
                 >
                   <Icon className="h-5 w-5 flex-shrink-0" />
-                  <span className={`transition-opacity ${!sidebarOpen ? "md:opacity-0" : "opacity-100"}`}>
+                  <span className={`transition-opacity duration-200 ${sidebarOpen ? "opacity-100" : "opacity-0 w-0 overflow-hidden"}`}>
                     {item.label}
                   </span>
                 </div>
@@ -86,13 +139,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* ── Main Content ───────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Header */}
-        <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8">
+        <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
           <div className="flex items-center gap-4 flex-1">
-            <button 
-              onClick={() => setSidebarOpen(!sidebarOpen)}
+            {/* Mobile hamburger */}
+            <button
+              onClick={() => setSidebarOpen(true)}
               className="p-2 hover:bg-accent rounded-md md:hidden"
             >
               <Menu className="h-5 w-5" />
@@ -111,7 +165,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <p className="text-xs text-muted-foreground">{user?.role}</p>
               </div>
             </div>
-            <button 
+            <button
               onClick={logout}
               className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"
               title="Sair"
@@ -141,12 +195,9 @@ function GlobalSearch() {
     { query: { enabled: debouncedQuery.length > 1 } }
   );
 
-  const navigateToResult = (type: string, id: number) => {
+  const navigateToResult = (type: string, _id: number) => {
     setOpen(false);
     setQuery("");
-    
-    // In a real app we'd navigate to detail pages or highlight in list
-    // For now we navigate to list pages
     switch (type) {
       case "notebook": setLocation("/notebooks"); break;
       case "smartphone": setLocation("/smartphones"); break;
@@ -163,8 +214,8 @@ function GlobalSearch() {
       <PopoverTrigger asChild>
         <div className="relative w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Pesquisar equipamentos, pessoas..." 
+          <Input
+            placeholder="Pesquisar equipamentos, pessoas..."
             className="pl-9 bg-accent/50 border-transparent focus-visible:bg-background"
             value={query}
             onChange={(e) => {
@@ -177,14 +228,16 @@ function GlobalSearch() {
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <ScrollArea className="max-h-80">
-          {isLoading && <div className="p-4 text-sm text-center text-muted-foreground">Buscando...</div>}
+          {isLoading && (
+            <div className="p-4 text-sm text-center text-muted-foreground">Buscando...</div>
+          )}
           {!isLoading && searchResults && searchResults.results.length === 0 && (
             <div className="p-4 text-sm text-center text-muted-foreground">Nenhum resultado encontrado.</div>
           )}
           {!isLoading && searchResults && searchResults.results.length > 0 && (
             <div className="py-2">
               {searchResults.results.map((result, i) => (
-                <div 
+                <div
                   key={`${result.type}-${result.id}-${i}`}
                   className="px-4 py-2 hover:bg-accent cursor-pointer flex flex-col"
                   onClick={() => navigateToResult(result.type, result.id)}
